@@ -37,7 +37,7 @@ bash ./scripts_practical/ChannelTokenFormer/CTF_SW_missing.sh
 ```
 `CTF_SW_missing.sh` requires a valid pretrained checkpoint path from Step 1.
 
-## Contributing
+## Acknowledgements
 
 We appreciate the following GitHub repos a lot for their valuable code and efforts.
 
