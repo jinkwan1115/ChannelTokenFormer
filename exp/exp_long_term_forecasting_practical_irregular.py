@@ -261,13 +261,17 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                     batch_y_mark_selected = batch_y_mark[selected_indices]
                                         
                     # Generate missing values
+                    missing_mask = None
                     if missing_ratio > 0:
                         if self.args.data in ['SolarWind_linear', 'SolarWind_forward_fill']:
-                            # For SolarWind, use single variable augmentation
-                            batch_x_selected, mask = create_interval_missing_sw(batch_x_selected, missing_ratio = missing_ratio)
-                        else: 
-                            batch_x_selected, missing_mask = create_missing_values(batch_x_selected, missing_ratio=missing_ratio) 
-                    
+                            batch_x_selected, missing_mask = create_interval_missing_sw(
+                                batch_x_selected, missing_ratio=missing_ratio
+                            )
+                        else:
+                            batch_x_selected, missing_mask = create_missing_values(
+                                batch_x_selected, missing_ratio=missing_ratio,
+                                return_mask=True
+                            )
                     batch_x_selected = batch_x_selected.float().to(self.device)
                     batch_y_selected = batch_y_selected.float().to(self.device)
                     batch_x_mark_selected = batch_x_mark_selected.float().to(self.device)
@@ -279,7 +283,8 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                                         self.sampling_periods, device=self.device)    # [B, L, N]
 
                     # irregular missing issue
-                    x_mask = x_mask * missing_mask.float().to(self.device)
+                    if missing_mask is not None:
+                        x_mask = x_mask * missing_mask.float().to(self.device)
 
                     outputs = self.model(batch_x_selected, batch_x_mark_selected, x_mask, 
                                         batch_y_selected, batch_y_mark_selected, y_mask)

@@ -308,7 +308,16 @@ class Exp_Long_Term_Forecast(Exp_Basic):
                             outputs = self.model(batch_x_selected, batch_x_mark_selected, dec_inp, batch_y_mark_selected)
                     else:
                         if self.args.model == 'ChannelTokenFormer_missing':
-                            outputs = self.model(batch_x_selected, batch_x_mark_selected, dec_inp, batch_y_mark_selected, mask)
+                            outputs = torch.cat([
+                                self.model(
+                                    batch_x_selected[b:b+1],
+                                    batch_x_mark_selected[b:b+1],
+                                    dec_inp[b:b+1],
+                                    batch_y_mark_selected[b:b+1],
+                                    mask[b:b+1] if mask is not None else None
+                                )
+                                for b in range(batch_x_selected.shape[0])
+                            ], dim=0)
                         elif self.args.model == 'BiTGraph':
                                 B, L, C = batch_x_selected.shape
                                 bg_mask = self.build_mask(B, L, C, self.device).float()

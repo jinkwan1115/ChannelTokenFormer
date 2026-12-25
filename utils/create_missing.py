@@ -3,7 +3,9 @@ import torch.nn as nn
 import numpy as np
 
 
-def create_missing_values(batch_x, missing_ratio=0.1, min_seq_length=5, max_seq_length=20, preserve_last_n=16):
+def create_missing_values(batch_x, missing_ratio=0.1,
+                          min_seq_length=5, max_seq_length=20,
+                          preserve_last_n=16, return_mask=False):
     """
     For each sample, randomly inserts short intervals of missing values 
     according to the given missing_ratio.
@@ -36,6 +38,8 @@ def create_missing_values(batch_x, missing_ratio=0.1, min_seq_length=5, max_seq_
                 mask[b, start_idx:start_idx+seq_len, v] = False
                 remaining_missing_points -= seq_len
 
+    if return_mask:
+        return modified_batch_x, mask
     return modified_batch_x
 
 
