@@ -115,6 +115,7 @@ class PatchlenWiseEmbedding(nn.Module):
             sampling_factor = int(sampling_period / min_sampling_period)
             num_patches = L // (patch_len * sampling_factor)
             patches = []
+            kept_patch_indices = []
             for i in range(num_patches):
                 if self.training and i != num_patches - 1:
                     if torch.rand(1).item() > keep_prob:
@@ -129,12 +130,14 @@ class PatchlenWiseEmbedding(nn.Module):
                 if len(patch_data) < patch_len:
                     continue
                 patch = torch.stack(patch_data, dim=1)  # (B, patch_len)
-               
+
                 patches.append(patch)
+                kept_patch_indices.append(i)
             # Add zero patch if no patches are found
             if len(patches) == 0:
                 patch = torch.zeros((B, patch_len), device=var_data.device)
                 patches_tensor = patch.unsqueeze(1)  # (B, 1, patch_len)
+                kept_patch_indices = [0]
             else:
                 patches_tensor = torch.stack(patches, dim=1)  # (B, real_num_patches, patch_len)
             real_num_patches = patches_tensor.shape[1]
@@ -143,7 +146,11 @@ class PatchlenWiseEmbedding(nn.Module):
             key = self.var_to_key[v]
             linear = self.embedding_dict[key]
             embedded = linear(patches_tensor)  # (B, real_num_patches, d_model)
-
+            position_indices = torch.tensor(
+                kept_patch_indices,
+                dtype=torch.long,
+                device=embedded.device
+            )            
             embedded = embedded + self.position_embedding(embedded)
             embedded = torch.cat([embedded, self.glb_tokens.repeat(B, 1, 1)], dim=1)
             embedded = self.channel_embedding(torch.tensor(v, device=embedded.device)) + embedded
@@ -206,7 +213,7 @@ class PatchlenWiseEmbedding_missing(nn.Module):
             sampling_factor = int(sampling_period / min_sampling_period)
             num_patches = L // (patch_len * sampling_factor)
             patches = []
-
+            kept_patch_indices = []
             for i in range(num_patches):
                 if self.training and i != num_patches - 1:
                     if torch.rand(1).item() > keep_prob:
@@ -234,11 +241,13 @@ class PatchlenWiseEmbedding_missing(nn.Module):
 
                 patch = torch.stack(patch_data, dim=1)  # (B, patch_len)               
                 patches.append(patch)
+                kept_patch_indices.append(i)
 
             # Add zero patch if no patches are found
             if len(patches) == 0:
                 patch = torch.zeros((B, patch_len), device=var_data.device)
                 patches_tensor = patch.unsqueeze(1)  # (B, 1, patch_len)
+                kept_patch_indices = [0]
             else:
                 patches_tensor = torch.stack(patches, dim=1)  # (B, real_num_patches, patch_len)
 
@@ -249,7 +258,11 @@ class PatchlenWiseEmbedding_missing(nn.Module):
             key = self.var_to_key[v]
             linear = self.embedding_dict[key]
             embedded = linear(patches_tensor)  # (B, real_num_patches, d_model)
-
+            position_indices = torch.tensor(
+                kept_patch_indices,
+                dtype=torch.long,
+                device=embedded.device
+            )
             embedded = embedded + self.position_embedding(embedded)
             embedded = torch.cat([embedded, self.glb_tokens.repeat(B, 1, 1)], dim=1)
             embedded = self.channel_embedding(torch.tensor(v, device=embedded.device)) + embedded

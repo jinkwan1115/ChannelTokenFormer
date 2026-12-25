@@ -184,11 +184,12 @@ class Model(nn.Module):
 
         glb_token_list = []
         for i in range(n_vars):
-            patch_idx = sum(num_tokens_list[:i])
+            global_token_idx = sum(num_tokens_list[:i]) + num_patches_list[i]
+
             if self.num_global_tokens == 1:
-                global_token_i = enc_out[:, patch_idx, :]
+                global_token_i = enc_out[:, global_token_idx, :]
             else:
-                global_token_i = enc_out[:, patch_idx:patch_idx+self.num_global_tokens, :]
+                global_token_i = enc_out[:, global_token_idx:global_token_idx+self.num_global_tokens, :]
 
             glb_token_list.append(global_token_i)
         glb_token_list = torch.stack(glb_token_list, dim=1)
